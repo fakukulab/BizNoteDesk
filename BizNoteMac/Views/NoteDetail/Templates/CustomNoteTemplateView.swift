@@ -40,9 +40,18 @@ private struct CustomNoteSectionView: View {
         case .taskBoard:
             taskBoard
         case .achievement, .work:
-            TextEditor(text: $section.text)
-                .frame(minHeight: 70)
-                .scrollContentBackground(.hidden)
+            if isEditing {
+                TextEditor(text: $section.text)
+                    .frame(minHeight: 70)
+                    .scrollContentBackground(.hidden)
+            } else {
+                Text(verbatim: section.text)
+                    .foregroundStyle(.primary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading)
+                    .environment(\.isEnabled, true)
+            }
         case .attachments:
             attachmentsSection
         case .participants:
@@ -89,7 +98,7 @@ private struct CustomNoteSectionView: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
 
-            TextField(String(localized: "template.workLog.item.placeholder"), text: task.title, axis: .vertical)
+            NoteTemplateTextField(String(localized: "template.workLog.item.placeholder"), text: task.title, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.caption)
                 .lineLimit(1...)
@@ -147,10 +156,10 @@ private struct CustomNoteSectionView: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach($section.participants) { $participant in
                 HStack(spacing: 8) {
-                    TextField(String(localized: "template.meeting.participant.name", defaultValue: "이름"), text: $participant.name)
+                    NoteTemplateTextField(String(localized: "template.meeting.participant.name", defaultValue: "이름"), text: $participant.name)
                         .textFieldStyle(.plain)
                     NoteInlineDivider()
-                    TextField(String(localized: "template.meeting.participant.company", defaultValue: "회사"), text: $participant.company)
+                    NoteTemplateTextField(String(localized: "template.meeting.participant.company", defaultValue: "회사"), text: $participant.company)
                         .textFieldStyle(.plain)
                     Button {
                         section.participants.removeAll { $0.id == participant.id }

@@ -63,7 +63,7 @@ struct WorkLogTemplateView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "calendar")
                             .foregroundStyle(.secondary)
-                        TextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: $event.title)
+                        NoteTemplateTextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: $event.title)
                             .textFieldStyle(.plain)
                         Button(role: .destructive) {
                             data.majorEvents.removeAll { $0.id == id }

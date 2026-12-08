@@ -4,8 +4,8 @@
 
 - Platform: macOS
 - Bundle ID: `com.fakuku.biznote.mac`
-- Version: `1.1.2`
-- Build: `13`
+- Version: `1.1.3`
+- Build: `14`
 - Price: Free
 - Release mode: Automatic release after approval
 - Primary metadata language: Korean
@@ -65,19 +65,13 @@ BizNote는 반복되는 업무 기록을 간결하게 정리하고, 현장에서
 
 **한국어**
 
-- 기존 노트는 읽기 상태로 열립니다. 연필 아이콘으로 편집을 시작하고 체크 아이콘으로 완료할 수 있습니다.
-- 노트 목록 제목 옆에 수정일 또는 생성일을 표시합니다. 제목이나 태그가 비어 있는 새 노트도 기존 노트와 같은 높이로 표시됩니다.
-- 명함 관리 입력란을 왼쪽으로 정렬했습니다.
-- 한국어 회의록에서 주소록으로 가져온 이름을 성부터 표시합니다. 주소록 버튼을 아이콘으로 바꾸고, 같은 명함을 여러 참석자에게 중복 연결하지 않도록 했습니다.
-- 명함 사진 동기화는 이 기능을 지원하는 BizNote iOS 버전과 같은 iCloud 계정에서 사용할 수 있습니다.
+- 저장된 노트에서 긴 본문을 끝까지 스크롤해 읽을 수 있습니다.
+- 노트와 템플릿에 입력한 텍스트에 라이트·다크 모드의 기본 글자색을 적용해 읽기 쉽게 개선했습니다.
 
 **English**
 
-- Existing notes open in reading mode. Select the pencil to edit and the checkmark to finish.
-- The note list shows the modified or created date next to each title. New notes with an empty title or no tags have the same row height as existing notes.
-- Business card text fields are left-aligned.
-- Korean meeting minutes show imported names with the family name first. Contact import uses an icon, and a scanned card can be linked to one attendee.
-- Card photo sync requires a compatible BizNote iOS version and the same iCloud account on both devices.
+- Scroll to the end of long text in saved notes.
+- Saved note and template text uses the system's primary text color for readability in light and dark mode.
 
 ### Support URL
 
@@ -107,14 +101,10 @@ Not required.
 
 ### Notes
 
-**1.1.2 (13) 변경 및 확인 방법**
+**1.1.3 (14) 변경 및 확인 방법**
 
-- 노트 목록에서 새 노트를 만들면 바로 편집할 수 있습니다. 비어 있는 새 노트도 기존 노트와 행 높이가 같습니다. 각 제목 옆에는 수정일이 표시되며, 생성일순 정렬에서는 생성일이 표시됩니다.
-- 기존 노트를 다시 열면 읽기 상태입니다. 우측 상단 연필 버튼으로 제목, 날짜, 본문, 템플릿, 태그를 편집할 수 있습니다. 변경 내용은 자동 저장되며 체크 버튼으로 편집을 종료합니다.
-- 명함 관리에서 이름, 회사, 직급 등 텍스트 입력 내용이 왼쪽에 정렬됩니다.
-- 한국어 설정의 회의록에서 주소록 아이콘으로 참석자를 불러오면 이름을 성부터 표시합니다. 스캔한 명함을 연결한 뒤 다른 참석자에게 쓸 수 있는 명함이 없으면 해당 행의 명함 아이콘이 비활성화됩니다.
-- 명함 사진 데이터용 CloudKit 운영 스키마를 배포했습니다. 같은 iCloud 계정으로 Mac과 iPad에서 사진 동기화 코드가 들어간 개발 빌드를 실행해 합성 명함 사진을 양방향으로 확인했습니다. iPhone·iPad의 App Store 버전에서도 사진 동기화를 사용하려면 해당 코드를 포함한 BizNote iOS 업데이트가 필요합니다.
-
+- 노트를 만들고 자유 메모에 여러 줄을 입력합니다. 체크 버튼으로 편집을 종료하거나 노트를 다시 연 뒤, 읽기 상태에서 마지막 줄까지 스크롤할 수 있는지 확인합니다.
+- 회의록, 전시회 기록, 업무일지 또는 사용자 정의 템플릿에 텍스트를 입력하고 편집을 종료합니다. 라이트 모드와 다크 모드에서 저장된 값이 또렷하게 표시되는지 확인합니다.
 
 BizNote는 업무 노트, 회의록, 전시회 기록, 명함 정보를 관리하는 macOS 생산성 앱입니다.
 
@@ -190,7 +180,7 @@ xcodebuild -exportArchive \
     -allowProvisioningUpdates
 ```
 
-After upload, wait for App Store Connect processing to finish, then select the processed build in the `1.1.2` macOS version page. Verify the selected build is `13` before adding it for review.
+After upload, wait for App Store Connect processing to finish, then select the processed build in the `1.1.3` macOS version page. Verify the selected build is `14` before adding it for review.
 
 ## Final Submit Checklist
 

@@ -16,12 +16,12 @@ struct MeetingMinutesTemplateView: View {
                     .fixedSize()
                 NoteInlineDivider()
                 if data.isOnlineMeeting {
-                    TextField(String(localized: "template.meeting.onlineLink", defaultValue: "회의 링크 (Zoom, Teams 등)"),
+                    NoteTemplateTextField(String(localized: "template.meeting.onlineLink", defaultValue: "회의 링크 (Zoom, Teams 등)"),
                               text: $data.onlineLink)
                         .textFieldStyle(.plain)
                         .padding(.vertical, 2)
                 } else {
-                    TextField(String(localized: "template.meeting.location"), text: $data.location)
+                    NoteTemplateTextField(String(localized: "template.meeting.location"), text: $data.location)
                         .textFieldStyle(.plain)
                         .padding(.vertical, 2)
                     Button(String(localized: "location.picker.title", defaultValue: "위치찾기")) {
@@ -34,7 +34,7 @@ struct MeetingMinutesTemplateView: View {
             if data.isOnlineMeeting {
                 Divider()
                 LabeledContent(String(localized: "task.category.call")) {
-                    TextField(String(localized: "template.meeting.onlinePhone", defaultValue: "통화 번호"),
+                    NoteTemplateTextField(String(localized: "template.meeting.onlinePhone", defaultValue: "통화 번호"),
                               text: $data.onlinePhone)
                         .textFieldStyle(.plain)
                 }
@@ -157,17 +157,17 @@ struct MeetingMinutesTemplateView: View {
     @ViewBuilder
     private func participantRow(_ person: Binding<MeetingMinutesTemplateData.Participant>) -> some View {
         HStack {
-            TextField(String(localized: "template.meeting.participants.name", defaultValue: "이름"),
+            NoteTemplateTextField(String(localized: "template.meeting.participants.name", defaultValue: "이름"),
                       text: person.name)
                 .textFieldStyle(.plain)
                 .padding(.vertical, 2)
             NoteInlineDivider()
-            TextField(String(localized: "card.field.jobTitle", defaultValue: "직급"),
+            NoteTemplateTextField(String(localized: "card.field.jobTitle", defaultValue: "직급"),
                       text: person.jobTitle)
                 .textFieldStyle(.plain)
                 .padding(.vertical, 2)
             NoteInlineDivider()
-            TextField(String(localized: "template.meeting.participants.company", defaultValue: "소속"),
+            NoteTemplateTextField(String(localized: "template.meeting.participants.company", defaultValue: "소속"),
                       text: person.company)
                 .textFieldStyle(.plain)
                 .padding(.vertical, 2)
@@ -223,7 +223,7 @@ struct ListEditorView: View {
             ForEach(items.indices, id: \.self) { i in
                 HStack {
                     Text("•").foregroundStyle(.secondary)
-                    TextField(placeholder, text: Binding(
+                    NoteTemplateTextField(placeholder, text: Binding(
                         get: { items.indices.contains(i) ? items[i] : "" },
                         set: { if items.indices.contains(i) { items[i] = $0 } }
                     ))

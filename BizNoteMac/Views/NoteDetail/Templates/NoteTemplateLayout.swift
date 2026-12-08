@@ -134,7 +134,7 @@ struct NoteActionRow: View {
     }
 
     private var titleField: some View {
-        TextField(String(localized: "template.meeting.action.task"), text: $title)
+        NoteTemplateTextField(String(localized: "template.meeting.action.task"), text: $title)
             .textFieldStyle(.plain)
             .frame(minWidth: 80)
     }
@@ -168,5 +168,31 @@ struct NoteInlineDivider: View {
         Divider()
             .frame(height: 16)
             .accessibilityHidden(true)
+    }
+}
+
+struct NoteTemplateTextField: View {
+    @Environment(\.isEnabled) private var isEnabled
+    @Binding private var text: String
+    private let title: String
+    private let axis: Axis
+
+    init(_ title: String, text: Binding<String>, axis: Axis = .horizontal) {
+        self.title = title
+        _text = text
+        self.axis = axis
+    }
+
+    var body: some View {
+        if isEnabled {
+            TextField(title, text: $text, axis: axis)
+        } else {
+            Text(verbatim: text.isEmpty ? title : text)
+                .foregroundStyle(text.isEmpty ? .secondary : .primary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .environment(\.isEnabled, true)
+        }
     }
 }

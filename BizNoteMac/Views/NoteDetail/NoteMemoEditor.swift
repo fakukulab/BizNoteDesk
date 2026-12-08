@@ -1,12 +1,43 @@
 import AppKit
 import SwiftUI
 
-struct NoteMemoEditor: NSViewRepresentable {
+struct NoteMemoEditor: View {
     @Environment(\.isEnabled) private var isEnabled
     @Binding var text: String
     @Binding var rtf: String
     var accessibilityTitle = String(localized: "note.freeMemo")
     var bulletOnly = false
+
+    var body: some View {
+        MemoTextView(text: $text, rtf: $rtf, accessibilityTitle: accessibilityTitle,
+                     bulletOnly: bulletOnly, isEditable: isEnabled)
+            .environment(\.isEnabled, true)
+    }
+
+    static func displayText(_ text: String, rtf: String) -> NSAttributedString {
+        let content = NSMutableAttributedString(
+            string: text,
+            attributes: [.font: NSFont.preferredFont(forTextStyle: .body)]
+        )
+        if let data = Data(base64Encoded: rtf),
+           let attributed = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtf],
+                                                   documentAttributes: nil),
+           attributed.string == text {
+            content.setAttributedString(attributed)
+        }
+        // Use the active appearance's text color for RTF from either platform.
+        content.addAttribute(.foregroundColor, value: NSColor.labelColor,
+                             range: NSRange(location: 0, length: content.length))
+        return content
+    }
+}
+
+private struct MemoTextView: NSViewRepresentable {
+    @Binding var text: String
+    @Binding var rtf: String
+    let accessibilityTitle: String
+    let bulletOnly: Bool
+    let isEditable: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
@@ -16,7 +47,7 @@ struct NoteMemoEditor: NSViewRepresentable {
         editor.delegate = context.coordinator
         editor.isRichText = true
         editor.importsGraphics = false
-        editor.allowsUndo = isEnabled
+        editor.allowsUndo = isEditable
         editor.drawsBackground = false
         editor.textColor = .labelColor
         editor.textContainerInset = NSSize(width: 0, height: 4)
@@ -50,8 +81,9 @@ struct NoteMemoEditor: NSViewRepresentable {
             formatButton("list.number", title: String(localized: "note.editor.numberedList", defaultValue: "번호 목록"),
                          action: #selector(Coordinator.numbers), target: coordinator)
         ])
-        editor.isEditable = isEnabled
-        toolbar.isHidden = !isEnabled
+        editor.isEditable = isEditable
+        editor.isSelectable = true
+        toolbar.isHidden = !isEditable
         toolbar.spacing = 8
 
         let stack = NSStackView(views: bulletOnly ? [scrollView] : [toolbar, scrollView])
@@ -65,10 +97,10 @@ struct NoteMemoEditor: NSViewRepresentable {
     func updateNSView(_ view: NSStackView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
-        coordinator.editor?.isEditable = isEnabled
-        coordinator.editor?.allowsUndo = isEnabled
+        coordinator.editor?.isEditable = isEditable
+        coordinator.editor?.allowsUndo = isEditable
         if !bulletOnly {
-            view.arrangedSubviews.first?.isHidden = !isEnabled
+            view.arrangedSubviews.first?.isHidden = !isEditable
         }
         coordinator.load()
     }
@@ -87,38 +119,21 @@ struct NoteMemoEditor: NSViewRepresentable {
         return button
     }
 
-    static func displayText(_ text: String, rtf: String) -> NSAttributedString {
-        let content = NSMutableAttributedString(
-            string: text,
-            attributes: [.font: NSFont.preferredFont(forTextStyle: .body)]
-        )
-        if let data = Data(base64Encoded: rtf),
-           let attributed = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtf],
-                                                   documentAttributes: nil),
-           attributed.string == text {
-            content.setAttributedString(attributed)
-        }
-        // Use the active appearance's text color for RTF from either platform.
-        content.addAttribute(.foregroundColor, value: NSColor.labelColor,
-                             range: NSRange(location: 0, length: content.length))
-        return content
-    }
-
     final class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: NoteMemoEditor
+        var parent: MemoTextView
         weak var editor: NSTextView?
         private var loadedText: String?
         private var loadedRTF: String?
-        private var loadedIsEnabled: Bool?
+        private var loadedIsEditable: Bool?
 
-        init(parent: NoteMemoEditor) {
+        init(parent: MemoTextView) {
             self.parent = parent
         }
 
         func load() {
             guard let editor,
-                  loadedText != parent.text || loadedRTF != parent.rtf || loadedIsEnabled != parent.isEnabled else { return }
-            loadedIsEnabled = parent.isEnabled
+                  loadedText != parent.text || loadedRTF != parent.rtf || loadedIsEditable != parent.isEditable else { return }
+            loadedIsEditable = parent.isEditable
             loadedText = parent.text
             loadedRTF = parent.rtf
 
@@ -134,7 +149,7 @@ struct NoteMemoEditor: NSViewRepresentable {
                 ]
                 let lines = parent.text.replacingOccurrences(of: "\r\n", with: "\n")
                     .components(separatedBy: .newlines)
-                let display = !parent.isEnabled && parent.text.isEmpty
+                let display = !parent.isEditable && parent.text.isEmpty
                     ? ""
                     : lines.map { "• " + $0 }.joined(separator: "\n")
                 let selection = editor.selectedRange()

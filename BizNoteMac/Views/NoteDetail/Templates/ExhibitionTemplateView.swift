@@ -19,7 +19,7 @@ struct ExhibitionTemplateView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                TextField(String(localized: "template.exhibition.name", defaultValue: "행사 이름"), text: $data.exhibitionName)
+                NoteTemplateTextField(String(localized: "template.exhibition.name", defaultValue: "행사 이름"), text: $data.exhibitionName)
                     .textFieldStyle(.plain)
                 Button(String(localized: "template.exhibition.loadPreset", defaultValue: "행사 조회")) {
                     showPresetPicker = true
@@ -42,12 +42,12 @@ struct ExhibitionTemplateView: View {
 
             Divider()
 
-            TextField(String(localized: "template.exhibition.venue"), text: $data.venue)
+            NoteTemplateTextField(String(localized: "template.exhibition.venue"), text: $data.venue)
                 .textFieldStyle(.plain)
 
             Divider()
 
-            TextField(String(localized: "template.exhibition.organizer"), text: $data.organizer)
+            NoteTemplateTextField(String(localized: "template.exhibition.organizer"), text: $data.organizer)
                 .textFieldStyle(.plain)
 
             Divider()
@@ -167,17 +167,17 @@ struct ExhibitionTemplateView: View {
     private func boothRow(_ booth: Binding<ExhibitionTemplateData.VisitedBooth>) -> some View {
         VStack(spacing: 8) {
             HStack {
-                TextField(String(localized: "template.meeting.participants.name", defaultValue: "이름"),
+                NoteTemplateTextField(String(localized: "template.meeting.participants.name", defaultValue: "이름"),
                           text: booth.contactPerson)
                     .textFieldStyle(.plain)
                     .padding(.vertical, 2)
                 NoteInlineDivider()
-                TextField(String(localized: "card.field.jobTitle", defaultValue: "직급"),
+                NoteTemplateTextField(String(localized: "card.field.jobTitle", defaultValue: "직급"),
                           text: booth.jobTitle)
                     .textFieldStyle(.plain)
                     .padding(.vertical, 2)
                 NoteInlineDivider()
-                TextField(String(localized: "template.exhibition.visitedBooth.company", defaultValue: "회사"),
+                NoteTemplateTextField(String(localized: "template.exhibition.visitedBooth.company", defaultValue: "회사"),
                           text: booth.companyName)
                     .textFieldStyle(.plain)
                     .padding(.vertical, 2)
@@ -191,11 +191,11 @@ struct ExhibitionTemplateView: View {
             }
             Divider()
             HStack {
-                TextField(String(localized: "template.exhibition.booth.contactPhone", defaultValue: "연락처"),
+                NoteTemplateTextField(String(localized: "template.exhibition.booth.contactPhone", defaultValue: "연락처"),
                           text: booth.contactPhone)
                     .textFieldStyle(.plain)
                 NoteInlineDivider()
-                TextField(String(localized: "template.exhibition.booth.contactEmail", defaultValue: "이메일"),
+                NoteTemplateTextField(String(localized: "template.exhibition.booth.contactEmail", defaultValue: "이메일"),
                           text: booth.contactEmail)
                     .textFieldStyle(.plain)
             }
@@ -218,12 +218,12 @@ struct ExhibitionTemplateView: View {
                 ForEach($data.contacts) { $contact in
                     VStack(spacing: 8) {
                         HStack {
-                            TextField(String(localized: "template.meeting.participants.name", defaultValue: "이름"),
+                            NoteTemplateTextField(String(localized: "template.meeting.participants.name", defaultValue: "이름"),
                                       text: $contact.name)
                                 .textFieldStyle(.plain)
                                 .padding(.vertical, 2)
                             NoteInlineDivider()
-                            TextField(String(localized: "card.field.jobTitle", defaultValue: "직급"),
+                            NoteTemplateTextField(String(localized: "card.field.jobTitle", defaultValue: "직급"),
                                       text: $contact.jobTitle)
                                 .textFieldStyle(.plain)
                                 .padding(.vertical, 2)
@@ -245,16 +245,16 @@ struct ExhibitionTemplateView: View {
                             .buttonStyle(.plain)
                         }
                         Divider()
-                        TextField(String(localized: "template.exhibition.booth.company", defaultValue: "회사명"),
+                        NoteTemplateTextField(String(localized: "template.exhibition.booth.company", defaultValue: "회사명"),
                                   text: $contact.company)
                             .textFieldStyle(.plain)
                         Divider()
                         HStack {
-                            TextField(String(localized: "template.exhibition.booth.contactPhone", defaultValue: "연락처"),
+                            NoteTemplateTextField(String(localized: "template.exhibition.booth.contactPhone", defaultValue: "연락처"),
                                       text: $contact.phone)
                                 .textFieldStyle(.plain)
                             NoteInlineDivider()
-                            TextField(String(localized: "template.exhibition.booth.contactEmail", defaultValue: "이메일"),
+                            NoteTemplateTextField(String(localized: "template.exhibition.booth.contactEmail", defaultValue: "이메일"),
                                       text: $contact.email)
                                 .textFieldStyle(.plain)
                         }
