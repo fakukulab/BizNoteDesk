@@ -115,7 +115,7 @@ final class CalendarReminderSyncService {
             let event = findWorkLogEvent(id: entry.id, date: data.date) ?? EKEvent(eventStore: eventStore)
             let eventTime = entry.startTime(on: data.date)
             let start = eventTime ?? Calendar.current.startOfDay(for: data.date)
-            let end = eventTime?.addingTimeInterval(3600) ?? allDayEndDate(for: data.date)
+            let end = eventTime ?? allDayEndDate(for: data.date)
             let isAllDay = eventTime == nil
             let location = entry.location?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if event.calendar?.calendarIdentifier == calendar.calendarIdentifier,
