@@ -115,7 +115,7 @@ final class CalendarReminderSyncService {
             let event = findWorkLogEvent(id: entry.id, date: data.date) ?? EKEvent(eventStore: eventStore)
             let eventTime = entry.startTime(on: data.date)
             let start = eventTime ?? Calendar.current.startOfDay(for: data.date)
-            let end = eventTime ?? allDayEndDate(for: data.date)
+            let end = entry.endTime(on: data.date) ?? allDayEndDate(for: data.date)
             let isAllDay = eventTime == nil
             let location = entry.location?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if event.calendar?.calendarIdentifier == calendar.calendarIdentifier,
@@ -149,6 +149,40 @@ final class CalendarReminderSyncService {
         for (id, date) in removed {
             _ = removeWorkLogEvent(id: id, date: date)
         }
+    }
+
+    struct WorkLogCalendarEvent: Identifiable {
+        let id: String
+        let title: String
+        let start: Date
+        let end: Date
+        let isAllDay: Bool
+        let location: String?
+    }
+
+    func calendarEvents(forWorkLogDate date: Date) async -> [WorkLogCalendarEvent] {
+        guard defaults.bool(forKey: "integration.syncEventsWithCalendar"),
+              await hasEventAccess(requestIfNeeded: false), !Task.isCancelled,
+              let calendar = selectedCalendar(for: .event, identifierKey: calendarIdentifierKey) else {
+            return []
+        }
+
+        let start = Calendar.current.startOfDay(for: date)
+        let predicate = eventStore.predicateForEvents(withStart: start, end: allDayEndDate(for: date),
+                                                     calendars: [calendar])
+        return eventStore.events(matching: predicate)
+            .filter { event in
+                // Work-log events are already displayed from their editable source.
+                event.url?.scheme != "biznote" || event.url?.host != "work-log"
+            }
+            .sorted { $0.compareStartDate(with: $1) == .orderedAscending }
+            .map { event in
+                WorkLogCalendarEvent(
+                    id: "\(event.calendarItemIdentifier)-\(event.startDate.timeIntervalSinceReferenceDate)",
+                    title: event.title ?? "", start: event.startDate, end: event.endDate,
+                    isAllDay: event.isAllDay, location: event.location
+                )
+            }
     }
 
     private func removeWorkLogEvent(id: UUID, date: Date) -> Bool {

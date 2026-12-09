@@ -13,11 +13,25 @@ struct WorkLogTemplateData: Codable, Equatable {
         var title = ""
         var startMinute: Int? = nil
         var location: String? = nil
+        var endMinute: Int? = nil
 
         func startTime(on date: Date, calendar: Calendar = .current) -> Date? {
-            guard let startMinute, (0..<1440).contains(startMinute) else { return nil }
-            return calendar.date(bySettingHour: startMinute / 60, minute: startMinute % 60,
-                                 second: 0, of: date)
+            time(at: startMinute, on: date, calendar: calendar)
+        }
+
+        func endTime(on date: Date, calendar: Calendar = .current) -> Date? {
+            guard let start = startTime(on: date, calendar: calendar) else { return nil }
+            guard let end = time(at: endMinute, on: date, calendar: calendar) else { return start }
+            if let startMinute, let endMinute, endMinute < startMinute,
+               let nextDay = calendar.date(byAdding: .day, value: 1, to: date) {
+                return time(at: endMinute, on: nextDay, calendar: calendar) ?? start
+            }
+            return max(start, end)
+        }
+
+        private func time(at minute: Int?, on date: Date, calendar: Calendar) -> Date? {
+            guard let minute, (0..<1440).contains(minute) else { return nil }
+            return calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: date)
         }
     }
 

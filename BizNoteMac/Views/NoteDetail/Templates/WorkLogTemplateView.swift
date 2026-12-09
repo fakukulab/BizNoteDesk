@@ -1,10 +1,15 @@
 import SwiftUI
 import AppKit
+import EventKit
 
 struct WorkLogTemplateView: View {
     @Binding var data: WorkLogTemplateData
     @Binding var attachmentPaths: [String]
     @AppStorage("integration.syncEventsWithCalendar") private var syncEventsWithCalendar = false
+    @AppStorage("integration.selectedEventCalendarIdentifier") private var selectedCalendarID = ""
+    @State private var calendarEvents: [CalendarReminderSyncService.WorkLogCalendarEvent] = []
+    @State private var calendarRevision = 0
+
     var isEditing = true
     var meetings: [Note] = []
     var onOpenMeeting: (Note) -> Void = { _ in }
@@ -53,6 +58,25 @@ struct WorkLogTemplateView: View {
 
             attachmentsSection
         }
+        .task(id: CalendarQuery(date: data.date, enabled: syncEventsWithCalendar,
+                                calendarID: selectedCalendarID, revision: calendarRevision)) {
+            let events = await CalendarReminderSyncService.shared.calendarEvents(forWorkLogDate: data.date)
+            guard !Task.isCancelled else { return }
+            calendarEvents = events
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+            calendarRevision += 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            calendarRevision += 1
+        }
+    }
+
+    private struct CalendarQuery: Equatable {
+        let date: Date
+        let enabled: Bool
+        let calendarID: String
+        let revision: Int
     }
 
     private var majorEventsSection: some View {
@@ -61,6 +85,18 @@ struct WorkLogTemplateView: View {
                 ForEach($data.majorEvents) { $event in
                     majorEventRow($event)
                     Divider()
+                }
+                if syncEventsWithCalendar {
+                    ForEach(calendarEvents) { event in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(event.title.isEmpty ? String(localized: "note.untitled") : event.title,
+                                  systemImage: "calendar.badge.clock")
+                                .fixedSize(horizontal: false, vertical: true)
+                            eventDetails(start: event.isAllDay ? nil : event.start, end: event.end,
+                                         location: event.location)
+                        }
+                        Divider()
+                    }
                 }
                 Button {
                     data.majorEvents.append(.init())
@@ -85,7 +121,6 @@ struct WorkLogTemplateView: View {
     private func majorEventRow(_ event: Binding<WorkLogTemplateData.MajorEvent>) -> some View {
         let entry = event.wrappedValue
         let locationTitle = String(localized: "template.meeting.location", defaultValue: "장소")
-        let timeTitle = String(localized: "template.taskForm.time", defaultValue: "시간")
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 8) {
@@ -110,16 +145,23 @@ struct WorkLogTemplateView: View {
             if isEditing {
                 Toggle(String(localized: "workLog.event.allDay", defaultValue: "종일"), isOn: Binding(
                     get: { event.wrappedValue.startMinute == nil },
-                    set: { event.wrappedValue.startMinute = $0 ? nil : 9 * 60 }
+                    set: { allDay in
+                        event.wrappedValue.startMinute = allDay ? nil : 9 * 60
+                        if allDay { event.wrappedValue.endMinute = nil }
+                    }
                 ))
                 if entry.startMinute != nil {
-                    DatePicker(timeTitle, selection: Binding(
-                        get: { event.wrappedValue.startTime(on: data.date) ?? data.date },
-                        set: { value in
-                            let time = Calendar.current.dateComponents([.hour, .minute], from: value)
-                            event.wrappedValue.startMinute = (time.hour ?? 0) * 60 + (time.minute ?? 0)
-                        }
-                    ), displayedComponents: .hourAndMinute)
+                    DatePicker(String(localized: "workLog.event.startTime", defaultValue: "시작 시간"),
+                               selection: eventTimeBinding(event, minute: \.startMinute),
+                               displayedComponents: .hourAndMinute)
+                    DatePicker(String(localized: "workLog.event.endTime", defaultValue: "종료 시간"),
+                               selection: eventTimeBinding(event, minute: \.endMinute),
+                               displayedComponents: .hourAndMinute)
+                    if let start = entry.startMinute, let end = entry.endMinute, end < start {
+                        Text(String(localized: "workLog.event.endsNextDay", defaultValue: "다음 날 종료"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 TextField(locationTitle, text: Binding(
                     get: { event.wrappedValue.location ?? "" },
@@ -127,16 +169,44 @@ struct WorkLogTemplateView: View {
                 ))
                 .textFieldStyle(.plain)
             } else {
-                if let time = entry.startTime(on: data.date) {
-                    Label(time.formatted(date: .omitted, time: .shortened), systemImage: "clock")
-                } else {
-                    Label(String(localized: "workLog.event.allDay", defaultValue: "종일"), systemImage: "clock")
-                }
-                if let location = entry.location, !location.isEmpty {
-                    Label(location, systemImage: "mappin")
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                eventDetails(start: entry.startTime(on: data.date), end: entry.endTime(on: data.date),
+                             location: entry.location)
             }
+        }
+    }
+
+    private func eventTimeBinding(_ event: Binding<WorkLogTemplateData.MajorEvent>,
+                                  minute: WritableKeyPath<WorkLogTemplateData.MajorEvent, Int?>) -> Binding<Date> {
+        Binding(
+            get: {
+                let entry = event.wrappedValue
+                let time = minute == \.startMinute ? entry.startTime(on: data.date) : entry.endTime(on: data.date)
+                return time ?? data.date
+            },
+            set: { value in
+                let time = Calendar.current.dateComponents([.hour, .minute], from: value)
+                event.wrappedValue[keyPath: minute] = (time.hour ?? 0) * 60 + (time.minute ?? 0)
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func eventDetails(start: Date?, end: Date?, location: String?) -> some View {
+        if let start {
+            let startLabel = start.formatted(date: .omitted, time: .shortened)
+            if let end, end != start {
+                let sameDay = Calendar.current.isDate(start, inSameDayAs: end)
+                let endLabel = end.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
+                Label("\(startLabel) – \(endLabel)", systemImage: "clock")
+            } else {
+                Label(startLabel, systemImage: "clock")
+            }
+        } else {
+            Label(String(localized: "workLog.event.allDay", defaultValue: "종일"), systemImage: "clock")
+        }
+        if let location, !location.isEmpty {
+            Label(location, systemImage: "mappin")
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

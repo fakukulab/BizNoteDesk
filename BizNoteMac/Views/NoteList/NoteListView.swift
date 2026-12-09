@@ -338,7 +338,7 @@ struct NoteListView: View {
         copy.categoryRaw = note.categoryRaw
         if copy.categoryRaw == NoteCategory.workLog.rawValue, var data = copy.workLogTemplate {
             data.majorEvents = data.majorEvents.map {
-                .init(title: $0.title, startMinute: $0.startMinute, location: $0.location)
+                .init(title: $0.title, startMinute: $0.startMinute, location: $0.location, endMinute: $0.endMinute)
             }
             copy.templateData = TemplateCoder.encode(data)
         }
