@@ -4,8 +4,8 @@
 
 - Platform: macOS
 - Bundle ID: `com.fakuku.biznote.mac`
-- Version: `1.1.3`
-- Build: `14`
+- Version: `1.1.4`
+- Build: `15`
 - Price: Free
 - Release mode: Automatic release after approval
 - Primary metadata language: Korean
@@ -65,13 +65,13 @@ BizNote는 반복되는 업무 기록을 간결하게 정리하고, 현장에서
 
 **한국어**
 
-- 저장된 노트에서 긴 본문을 끝까지 스크롤해 읽을 수 있습니다.
-- 노트와 템플릿에 입력한 텍스트에 라이트·다크 모드의 기본 글자색을 적용해 읽기 쉽게 개선했습니다.
+- 업무일지의 주요 행사에 행사명, 시작·종료 시간, 장소를 기록하고 연결된 iCloud 캘린더에 반영할 수 있습니다.
+- 연결된 캘린더의 일정이 해당 날짜의 업무일지에 표시됩니다.
 
 **English**
 
-- Scroll to the end of long text in saved notes.
-- Saved note and template text uses the system's primary text color for readability in light and dark mode.
+- Add a title, start and end times, and a location to a major event in a work log and sync it to the connected iCloud calendar.
+- See events from the connected calendar in work logs for the corresponding dates.
 
 ### Support URL
 
@@ -101,10 +101,11 @@ Not required.
 
 ### Notes
 
-**1.1.3 (14) 변경 및 확인 방법**
+**1.1.4 (15) 변경 및 확인 방법**
 
-- 노트를 만들고 자유 메모에 여러 줄을 입력합니다. 체크 버튼으로 편집을 종료하거나 노트를 다시 연 뒤, 읽기 상태에서 마지막 줄까지 스크롤할 수 있는지 확인합니다.
-- 회의록, 전시회 기록, 업무일지 또는 사용자 정의 템플릿에 텍스트를 입력하고 편집을 종료합니다. 라이트 모드와 다크 모드에서 저장된 값이 또렷하게 표시되는지 확인합니다.
+- 설정에서 캘린더 연동을 켜고 쓰기 가능한 iCloud 캘린더를 선택합니다. 업무일지의 지정 날짜에 행사명, 시작·종료 시간, 장소를 입력하고 캘린더에서 일치하는 일정을 확인합니다.
+- 같은 캘린더의 같은 날짜에 별도 일정을 추가하고 업무일지의 주요 행사에서 확인합니다. 캘린더에서 수정하거나 삭제한 내용이 반영되는지 확인합니다. 캘린더에서 추가한 일정은 업무일지에서 읽기 전용입니다.
+- 실제 iCloud 캘린더에서 테스트 일정을 생성해 양쪽 방향의 날짜·시간·장소, 캘린더 수정·삭제 반영, 중복 방지를 확인했습니다. 검증 후 테스트 일정을 삭제했습니다.
 
 BizNote는 업무 노트, 회의록, 전시회 기록, 명함 정보를 관리하는 macOS 생산성 앱입니다.
 
@@ -180,7 +181,7 @@ xcodebuild -exportArchive \
     -allowProvisioningUpdates
 ```
 
-After upload, wait for App Store Connect processing to finish, then select the processed build in the `1.1.3` macOS version page. Verify the selected build is `14` before adding it for review.
+After upload, wait for App Store Connect processing to finish, then select the processed build in the `1.1.4` macOS version page. Verify the selected build is `15` before adding it for review.
 
 ## Final Submit Checklist
 
