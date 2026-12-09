@@ -11,6 +11,14 @@ struct WorkLogTemplateData: Codable, Equatable {
     struct MajorEvent: Codable, Identifiable, Equatable {
         var id = UUID()
         var title = ""
+        var startMinute: Int? = nil
+        var location: String? = nil
+
+        func startTime(on date: Date, calendar: Calendar = .current) -> Date? {
+            guard let startMinute, (0..<1440).contains(startMinute) else { return nil }
+            return calendar.date(bySettingHour: startMinute / 60, minute: startMinute % 60,
+                                 second: 0, of: date)
+        }
     }
 
     func tasksForNextEntry() -> [WorkItem] {

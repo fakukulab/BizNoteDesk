@@ -59,21 +59,7 @@ struct WorkLogTemplateView: View {
         NoteTemplateSection(title: String(localized: "workLog.majorEvents", defaultValue: "주요 행사")) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach($data.majorEvents) { $event in
-                    let id = event.id
-                    HStack(spacing: 8) {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(.secondary)
-                        NoteTemplateTextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: $event.title)
-                            .textFieldStyle(.plain)
-                        Button(role: .destructive) {
-                            data.majorEvents.removeAll { $0.id == id }
-                        } label: {
-                            Image(systemName: "minus.circle")
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "action.delete", defaultValue: "삭제"))
-                    }
-                    .disabled(!isEditing)
+                    majorEventRow($event)
                     Divider()
                 }
                 Button {
@@ -91,6 +77,64 @@ struct WorkLogTemplateView: View {
                     }
                     .buttonStyle(.borderless)
                     .font(.caption)
+                }
+            }
+        }
+    }
+
+    private func majorEventRow(_ event: Binding<WorkLogTemplateData.MajorEvent>) -> some View {
+        let entry = event.wrappedValue
+        let locationTitle = String(localized: "template.meeting.location", defaultValue: "장소")
+        let timeTitle = String(localized: "template.taskForm.time", defaultValue: "시간")
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "calendar")
+                    .foregroundStyle(.secondary)
+                if isEditing {
+                    TextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: event.title)
+                        .textFieldStyle(.plain)
+                    Button(role: .destructive) {
+                        data.majorEvents.removeAll { $0.id == entry.id }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "action.delete", defaultValue: "삭제"))
+                } else {
+                    Text(entry.title.isEmpty ? String(localized: "note.untitled") : entry.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if isEditing {
+                Toggle(String(localized: "workLog.event.allDay", defaultValue: "종일"), isOn: Binding(
+                    get: { event.wrappedValue.startMinute == nil },
+                    set: { event.wrappedValue.startMinute = $0 ? nil : 9 * 60 }
+                ))
+                if entry.startMinute != nil {
+                    DatePicker(timeTitle, selection: Binding(
+                        get: { event.wrappedValue.startTime(on: data.date) ?? data.date },
+                        set: { value in
+                            let time = Calendar.current.dateComponents([.hour, .minute], from: value)
+                            event.wrappedValue.startMinute = (time.hour ?? 0) * 60 + (time.minute ?? 0)
+                        }
+                    ), displayedComponents: .hourAndMinute)
+                }
+                TextField(locationTitle, text: Binding(
+                    get: { event.wrappedValue.location ?? "" },
+                    set: { event.wrappedValue.location = $0.isEmpty ? nil : $0 }
+                ))
+                .textFieldStyle(.plain)
+            } else {
+                if let time = entry.startTime(on: data.date) {
+                    Label(time.formatted(date: .omitted, time: .shortened), systemImage: "clock")
+                } else {
+                    Label(String(localized: "workLog.event.allDay", defaultValue: "종일"), systemImage: "clock")
+                }
+                if let location = entry.location, !location.isEmpty {
+                    Label(location, systemImage: "mappin")
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

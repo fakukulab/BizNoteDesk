@@ -113,17 +113,22 @@ final class CalendarReminderSyncService {
                 continue
             }
             let event = findWorkLogEvent(id: entry.id, date: data.date) ?? EKEvent(eventStore: eventStore)
-            let start = Calendar.current.startOfDay(for: data.date)
-            let end = allDayEndDate(for: data.date)
+            let eventTime = entry.startTime(on: data.date)
+            let start = eventTime ?? Calendar.current.startOfDay(for: data.date)
+            let end = eventTime?.addingTimeInterval(3600) ?? allDayEndDate(for: data.date)
+            let isAllDay = eventTime == nil
+            let location = entry.location?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if event.calendar?.calendarIdentifier == calendar.calendarIdentifier,
-               event.title == title, event.startDate == start, event.endDate == end, event.isAllDay {
+               event.title == title, event.startDate == start, event.endDate == end,
+               event.isAllDay == isAllDay, (event.location ?? "") == location {
                 continue
             }
             event.calendar = calendar
             event.title = title
-            event.isAllDay = true
+            event.isAllDay = isAllDay
             event.startDate = start
             event.endDate = end
+            event.location = location.isEmpty ? nil : location
             event.url = workLogEventURL(for: entry.id)
             do {
                 try eventStore.save(event, span: .thisEvent, commit: true)
