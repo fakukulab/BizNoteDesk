@@ -40,6 +40,9 @@ struct SettingsGeneralView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .onChange(of: theme) { _, newValue in
+            AppTheme.apply(newValue)
+        }
     }
 }
 

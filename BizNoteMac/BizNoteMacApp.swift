@@ -49,7 +49,9 @@ struct BizNoteMacApp: App {
                     }.value
                 }
                 .background(Color(nsColor: .windowBackgroundColor))
-                .preferredColorScheme(colorScheme)
+                .onChange(of: theme, initial: true) { _, newValue in
+                    AppTheme.apply(newValue)
+                }
         }
         .modelContainer(container)
         .commands { AppCommands() }
@@ -59,24 +61,29 @@ struct BizNoteMacApp: App {
             ExhibitionAddWindowView()
                 .modelContainer(container)
                 .background(Color(nsColor: .windowBackgroundColor))
-                .preferredColorScheme(colorScheme)
         }
         .defaultSize(width: 620, height: 680)
 
         Settings {
             SettingsView()
                 .modelContainer(container)
-                .frame(width: 560, height: 460)
+                .frame(minWidth: 640, idealWidth: 680, minHeight: 520, idealHeight: 560)
                 .background(Color(nsColor: .windowBackgroundColor))
-                .preferredColorScheme(colorScheme)
         }
+        .windowResizability(.contentMinSize)
     }
+}
 
-    private var colorScheme: ColorScheme? {
-        switch theme {
-        case "light": return .light
-        case "dark":  return .dark
-        default:      return nil
+/// Applies the theme setting app-wide. `preferredColorScheme(nil)` does not restore
+/// the system appearance on macOS once light or dark was forced, so this sets
+/// `NSApp.appearance` directly (`nil` follows the system).
+enum AppTheme {
+    @MainActor
+    static func apply(_ rawValue: String) {
+        switch rawValue {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: NSApp.appearance = nil
         }
     }
 }
