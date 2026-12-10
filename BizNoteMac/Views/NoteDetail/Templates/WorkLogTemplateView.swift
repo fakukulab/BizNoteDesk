@@ -231,9 +231,14 @@ struct WorkLogTemplateView: View {
         guard let start else {
             return String(localized: "workLog.event.allDay", defaultValue: "종일")
         }
-        let startLabel = start.formatted(date: .omitted, time: .shortened)
-        guard let end, end != start else { return startLabel }
-        return "\(startLabel) – \(end.formatted(date: .omitted, time: .shortened))"
+        let timeOnly = Date.FormatStyle(date: .omitted, time: .shortened)
+        guard let end, end != start else { return start.formatted(timeOnly) }
+        guard !Calendar.current.isDate(start, inSameDayAs: end) else {
+            return "\(start.formatted(timeOnly)) – \(end.formatted(timeOnly))"
+        }
+        // Runs into another day: month and day (no year) on both ends.
+        let withDay = Date.FormatStyle().month(.abbreviated).day().hour().minute()
+        return "\(start.formatted(withDay)) – \(end.formatted(withDay))"
     }
 
     @ViewBuilder
