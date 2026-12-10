@@ -63,6 +63,7 @@ struct BizNoteMacApp: App {
                 .background(Color(nsColor: .windowBackgroundColor))
         }
         .defaultSize(width: 620, height: 680)
+        .handlesExternalEvents(matching: [])
 
         Settings {
             SettingsView()

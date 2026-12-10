@@ -46,6 +46,11 @@ targets:
         CFBundleDisplayName: "BizNote Desk"
         CFBundleShortVersionString: "1.1.4"
         CFBundleVersion: "15"
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Viewer
+            CFBundleURLName: com.fakuku.biznote
+            CFBundleURLSchemes:
+              - biznote
         LSMinimumSystemVersion: "15.0"
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "© 2026 fakuku. All rights reserved."

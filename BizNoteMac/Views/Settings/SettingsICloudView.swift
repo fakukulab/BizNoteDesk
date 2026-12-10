@@ -324,11 +324,11 @@ struct SettingsICloudView: View {
         var synced = items
         for index in synced.indices {
             let item = synced[index]
-            let reminderID = await CalendarReminderSyncService.shared.syncReminder(
-                title: item.task,
-                detail: item.status.localizedName,
-                assignees: [],
-                dueDate: dueDate,
+            let reminderID = await CalendarReminderSyncService.shared.syncWorkLogReminder(
+                itemID: item.id,
+                task: item.task,
+                statusText: item.status.localizedName,
+                logDate: dueDate,
                 isCompleted: item.status == .done,
                 existingIdentifier: item.reminderIdentifier
             )

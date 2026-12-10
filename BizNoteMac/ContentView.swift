@@ -113,6 +113,16 @@ struct ContentView: View {
         .sheet(isPresented: $showExportSheet) {
             ExportSheetView()
         }
+        .onOpenURL(perform: openLink)
+        // Links from Calendar and Reminders open in this window instead of a new one.
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+    }
+
+    private func openLink(_ url: URL) {
+        guard let note = WorkLogLink.note(for: url, in: context) else { return }
+        searchText = ""
+        selectedCategory = .builtin(.workLog)
+        selectedNote = note
     }
 
     private func noteDetail(for note: Note) -> some View {

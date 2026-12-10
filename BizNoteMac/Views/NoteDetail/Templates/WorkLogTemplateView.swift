@@ -88,13 +88,9 @@ struct WorkLogTemplateView: View {
                 }
                 if syncEventsWithCalendar {
                     ForEach(calendarEvents) { event in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Label(event.title.isEmpty ? String(localized: "note.untitled") : event.title,
-                                  systemImage: "calendar.badge.clock")
-                                .fixedSize(horizontal: false, vertical: true)
-                            eventDetails(start: event.isAllDay ? nil : event.start, end: event.end,
-                                         location: event.location)
-                        }
+                        eventLine(title: event.title, systemImage: "calendar.badge.clock",
+                                  start: event.isAllDay ? nil : event.start, end: event.end,
+                                  location: event.location)
                         Divider()
                     }
                 }
@@ -118,7 +114,19 @@ struct WorkLogTemplateView: View {
         }
     }
 
+    @ViewBuilder
     private func majorEventRow(_ event: Binding<WorkLogTemplateData.MajorEvent>) -> some View {
+        let entry = event.wrappedValue
+        if isEditing {
+            majorEventEditor(event)
+        } else {
+            eventLine(title: entry.title, systemImage: "calendar",
+                      start: entry.startTime(on: data.date), end: entry.endTime(on: data.date),
+                      location: entry.location)
+        }
+    }
+
+    private func majorEventEditor(_ event: Binding<WorkLogTemplateData.MajorEvent>) -> some View {
         let entry = event.wrappedValue
         let locationTitle = String(localized: "template.meeting.location", defaultValue: "장소")
 
@@ -126,23 +134,18 @@ struct WorkLogTemplateView: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "calendar")
                     .foregroundStyle(.secondary)
-                if isEditing {
-                    TextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: event.title)
-                        .textFieldStyle(.plain)
-                    Button(role: .destructive) {
-                        data.majorEvents.removeAll { $0.id == entry.id }
-                    } label: {
-                        Image(systemName: "minus.circle")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "action.delete", defaultValue: "삭제"))
-                } else {
-                    Text(entry.title.isEmpty ? String(localized: "note.untitled") : entry.title)
-                        .fixedSize(horizontal: false, vertical: true)
+                TextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: event.title)
+                    .textFieldStyle(.plain)
+                Button(role: .destructive) {
+                    data.majorEvents.removeAll { $0.id == entry.id }
+                } label: {
+                    Image(systemName: "minus.circle")
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "action.delete", defaultValue: "삭제"))
             }
 
-            if isEditing {
+            Group {
                 Toggle(String(localized: "workLog.event.allDay", defaultValue: "종일"), isOn: Binding(
                     get: { event.wrappedValue.startMinute == nil },
                     set: { allDay in
@@ -168,9 +171,6 @@ struct WorkLogTemplateView: View {
                     set: { event.wrappedValue.location = $0.isEmpty ? nil : $0 }
                 ))
                 .textFieldStyle(.plain)
-            } else {
-                eventDetails(start: entry.startTime(on: data.date), end: entry.endTime(on: data.date),
-                             location: entry.location)
             }
         }
     }
@@ -190,24 +190,40 @@ struct WorkLogTemplateView: View {
         )
     }
 
-    @ViewBuilder
-    private func eventDetails(start: Date?, end: Date?, location: String?) -> some View {
-        if let start {
-            let startLabel = start.formatted(date: .omitted, time: .shortened)
-            if let end, end != start {
-                let sameDay = Calendar.current.isDate(start, inSameDayAs: end)
-                let endLabel = end.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
-                Label("\(startLabel) – \(endLabel)", systemImage: "clock")
-            } else {
-                Label(startLabel, systemImage: "clock")
+    /// One line per event: title, then time, then place. The title keeps priority, and each
+    /// part truncates instead of wrapping; the full text is in the hover tooltip.
+    private func eventLine(title: String, systemImage: String,
+                           start: Date?, end: Date?, location: String?) -> some View {
+        let displayTitle = title.isEmpty ? String(localized: "note.untitled") : title
+        let time = eventTimeText(start: start, end: end)
+        let place = location?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        return HStack(spacing: 12) {
+            Label(displayTitle, systemImage: systemImage)
+                .layoutPriority(2)
+            Label(time, systemImage: "clock")
+                .foregroundStyle(.secondary)
+                .layoutPriority(1)
+            if !place.isEmpty {
+                Label(place, systemImage: "mappin")
+                    .foregroundStyle(.secondary)
             }
-        } else {
-            Label(String(localized: "workLog.event.allDay", defaultValue: "종일"), systemImage: "clock")
+            Spacer(minLength: 0)
         }
-        if let location, !location.isEmpty {
-            Label(location, systemImage: "mappin")
-                .fixedSize(horizontal: false, vertical: true)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .help([displayTitle, time, place].filter { !$0.isEmpty }.joined(separator: " · "))
+    }
+
+    private func eventTimeText(start: Date?, end: Date?) -> String {
+        guard let start else {
+            return String(localized: "workLog.event.allDay", defaultValue: "종일")
         }
+        let startLabel = start.formatted(date: .omitted, time: .shortened)
+        guard let end, end != start else { return startLabel }
+        let sameDay = Calendar.current.isDate(start, inSameDayAs: end)
+        let endLabel = end.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
+        return "\(startLabel) – \(endLabel)"
     }
 
     @ViewBuilder

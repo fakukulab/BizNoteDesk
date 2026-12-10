@@ -244,11 +244,11 @@ struct NoteDetailView: View {
         for item in workLog.workItems where !item.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let itemID = item.id
             Task {
-                let reminderID = await CalendarReminderSyncService.shared.syncReminder(
-                    title: item.task,
-                    detail: item.status.localizedName,
-                    assignees: [],
-                    dueDate: workLog.date,
+                let reminderID = await CalendarReminderSyncService.shared.syncWorkLogReminder(
+                    itemID: itemID,
+                    task: item.task,
+                    statusText: item.status.localizedName,
+                    logDate: workLog.date,
                     isCompleted: item.status == .done,
                     existingIdentifier: item.reminderIdentifier
                 )
