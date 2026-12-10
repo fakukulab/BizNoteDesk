@@ -126,52 +126,64 @@ struct WorkLogTemplateView: View {
         }
     }
 
+    /// The editor uses the same single line as the display: title, all-day, start and end
+    /// time, place, then delete.
     private func majorEventEditor(_ event: Binding<WorkLogTemplateData.MajorEvent>) -> some View {
         let entry = event.wrappedValue
         let locationTitle = String(localized: "template.meeting.location", defaultValue: "장소")
 
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "calendar")
-                    .foregroundStyle(.secondary)
-                TextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: event.title)
-                    .textFieldStyle(.plain)
-                Button(role: .destructive) {
-                    data.majorEvents.removeAll { $0.id == entry.id }
-                } label: {
-                    Image(systemName: "minus.circle")
+        return HStack(spacing: 10) {
+            Image(systemName: "calendar")
+                .foregroundStyle(.secondary)
+            TextField(String(localized: "exhibitions.name", defaultValue: "행사명"), text: event.title)
+                .textFieldStyle(.plain)
+                .frame(minWidth: 140)
+                .layoutPriority(2)
+            Toggle(String(localized: "workLog.event.allDay", defaultValue: "종일"), isOn: Binding(
+                get: { event.wrappedValue.startMinute == nil },
+                set: { allDay in
+                    event.wrappedValue.startMinute = allDay ? nil : 9 * 60
+                    if allDay { event.wrappedValue.endMinute = nil }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "action.delete", defaultValue: "삭제"))
-            }
-
-            Group {
-                Toggle(String(localized: "workLog.event.allDay", defaultValue: "종일"), isOn: Binding(
-                    get: { event.wrappedValue.startMinute == nil },
-                    set: { allDay in
-                        event.wrappedValue.startMinute = allDay ? nil : 9 * 60
-                        if allDay { event.wrappedValue.endMinute = nil }
-                    }
-                ))
-                if entry.startMinute != nil {
+            ))
+            .toggleStyle(.checkbox)
+            .fixedSize()
+            if entry.startMinute != nil {
+                HStack(spacing: 4) {
                     DatePicker(String(localized: "workLog.event.startTime", defaultValue: "시작 시간"),
                                selection: eventTimeBinding(event, minute: \.startMinute),
                                displayedComponents: .hourAndMinute)
+                    Text("–")
                     DatePicker(String(localized: "workLog.event.endTime", defaultValue: "종료 시간"),
                                selection: eventTimeBinding(event, minute: \.endMinute),
                                displayedComponents: .hourAndMinute)
                     if let start = entry.startMinute, let end = entry.endMinute, end < start {
-                        Text(String(localized: "workLog.event.endsNextDay", defaultValue: "다음 날 종료"))
+                        Text("+1")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .help(String(localized: "workLog.event.endsNextDay", defaultValue: "다음 날 종료"))
                     }
                 }
-                TextField(locationTitle, text: Binding(
-                    get: { event.wrappedValue.location ?? "" },
-                    set: { event.wrappedValue.location = $0.isEmpty ? nil : $0 }
-                ))
-                .textFieldStyle(.plain)
+                .labelsHidden()
+                .datePickerStyle(.field)
+                .fixedSize()
             }
+            Image(systemName: "mappin")
+                .foregroundStyle(.secondary)
+            TextField(locationTitle, text: Binding(
+                get: { event.wrappedValue.location ?? "" },
+                set: { event.wrappedValue.location = $0.isEmpty ? nil : $0 }
+            ))
+            .textFieldStyle(.plain)
+            .frame(minWidth: 80)
+            .layoutPriority(1)
+            Button(role: .destructive) {
+                data.majorEvents.removeAll { $0.id == entry.id }
+            } label: {
+                Image(systemName: "minus.circle")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "action.delete", defaultValue: "삭제"))
         }
     }
 
@@ -221,9 +233,7 @@ struct WorkLogTemplateView: View {
         }
         let startLabel = start.formatted(date: .omitted, time: .shortened)
         guard let end, end != start else { return startLabel }
-        let sameDay = Calendar.current.isDate(start, inSameDayAs: end)
-        let endLabel = end.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
-        return "\(startLabel) – \(endLabel)"
+        return "\(startLabel) – \(end.formatted(date: .omitted, time: .shortened))"
     }
 
     @ViewBuilder
