@@ -164,17 +164,15 @@ final class CalendarReminderSyncService {
 
     func calendarEvents(forWorkLogDate date: Date) async -> [WorkLogCalendarEvent] {
         guard defaults.bool(forKey: "integration.syncEventsWithCalendar"),
-              await hasEventAccess(requestIfNeeded: false), !Task.isCancelled else {
+              await hasEventAccess(requestIfNeeded: false), !Task.isCancelled,
+              // Only the calendar BizNote syncs with (the one chosen in Settings).
+              let calendar = selectedCalendar(for: .event, identifierKey: calendarIdentifierKey) else {
             return []
         }
 
-        // Every calendar the person can edit, so events entered directly in Calendar show up
-        // whichever calendar they went to; subscribed calendars such as holidays are left out.
-        let calendars = eventStore.calendars(for: .event).filter(\.allowsContentModifications)
-        guard !calendars.isEmpty else { return [] }
         let start = Calendar.current.startOfDay(for: date)
         let predicate = eventStore.predicateForEvents(withStart: start, end: allDayEndDate(for: date),
-                                                     calendars: calendars)
+                                                     calendars: [calendar])
         return eventStore.events(matching: predicate)
             .filter { event in
                 // Work-log events are already displayed from their editable source.
