@@ -265,6 +265,7 @@ struct NoteDetailView: View {
             let itemID = item.id
             Task {
                 let reminderID = await CalendarReminderSyncService.shared.syncReminder(
+                    itemID: item.id,
                     title: item.task,
                     detail: item.detail,
                     assignees: item.assignees,
@@ -285,6 +286,7 @@ struct NoteDetailView: View {
             let itemID = item.id
             Task {
                 let reminderID = await CalendarReminderSyncService.shared.syncReminder(
+                    itemID: item.id,
                     title: item.title,
                     detail: item.detail,
                     assignees: item.assignees,

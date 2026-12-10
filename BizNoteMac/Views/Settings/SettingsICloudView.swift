@@ -61,7 +61,7 @@ struct SettingsICloudView: View {
             guard enabled else { return }
             Task {
                 await refreshReminderLists(requestAccess: true)
-                await syncExistingTasks()
+                await CalendarReminderSyncService.shared.syncAllTasks(in: context)
             }
         }
         .onChange(of: selectedEventCalendarIdentifier) { _, _ in
@@ -70,7 +70,7 @@ struct SettingsICloudView: View {
         }
         .onChange(of: selectedReminderListIdentifier) { _, _ in
             guard syncTasksWithReminders else { return }
-            Task { await syncExistingTasks() }
+            Task { await CalendarReminderSyncService.shared.syncAllTasks(in: context) }
         }
     }
 
@@ -280,98 +280,4 @@ struct SettingsICloudView: View {
         try? context.save()
     }
 
-    private func syncExistingTasks() async {
-        var changed = false
-
-        for note in notes where !note.isCustomCategory {
-            switch note.category {
-            case .workLog:
-                guard var data = note.workLogTemplate else { continue }
-                let synced = await syncWorkLogItems(data.workItems, dueDate: data.date)
-                if synced != data.workItems {
-                    data.workItems = synced
-                    note.templateData = TemplateCoder.encode(data)
-                    changed = true
-                }
-            case .meetingMinutes:
-                guard var data = note.meetingTemplate else { continue }
-                let synced = await syncMeetingItems(data.actionItems)
-                if synced != data.actionItems {
-                    data.actionItems = synced
-                    note.templateData = TemplateCoder.encode(data)
-                    changed = true
-                }
-            case .exhibition:
-                guard var data = note.exhibitionTemplate else { continue }
-                let synced = await syncExhibitionItems(data.tasks)
-                if synced != data.tasks {
-                    data.tasks = synced
-                    note.templateData = TemplateCoder.encode(data)
-                    changed = true
-                }
-            }
-        }
-
-        if changed {
-            try? context.save()
-        }
-    }
-
-    private func syncWorkLogItems(
-        _ items: [WorkLogTemplateData.WorkItem],
-        dueDate: Date
-    ) async -> [WorkLogTemplateData.WorkItem] {
-        var synced = items
-        for index in synced.indices {
-            let item = synced[index]
-            let reminderID = await CalendarReminderSyncService.shared.syncWorkLogReminder(
-                itemID: item.id,
-                task: item.task,
-                statusText: item.status.localizedName,
-                logDate: dueDate,
-                isCompleted: item.status == .done,
-                existingIdentifier: item.reminderIdentifier
-            )
-            synced[index].reminderIdentifier = reminderID
-        }
-        return synced
-    }
-
-    private func syncMeetingItems(
-        _ items: [MeetingMinutesTemplateData.ActionItem]
-    ) async -> [MeetingMinutesTemplateData.ActionItem] {
-        var synced = items
-        for index in synced.indices {
-            let item = synced[index]
-            let reminderID = await CalendarReminderSyncService.shared.syncReminder(
-                title: item.task,
-                detail: item.detail,
-                assignees: item.assignees,
-                dueDate: item.dueDate,
-                isCompleted: item.isCompleted,
-                existingIdentifier: item.reminderIdentifier
-            )
-            synced[index].reminderIdentifier = reminderID
-        }
-        return synced
-    }
-
-    private func syncExhibitionItems(
-        _ items: [ExhibitionTemplateData.TaskItem]
-    ) async -> [ExhibitionTemplateData.TaskItem] {
-        var synced = items
-        for index in synced.indices {
-            let item = synced[index]
-            let reminderID = await CalendarReminderSyncService.shared.syncReminder(
-                title: item.title,
-                detail: item.detail,
-                assignees: item.assignees,
-                dueDate: item.dueDate,
-                isCompleted: item.isCompleted,
-                existingIdentifier: item.reminderIdentifier
-            )
-            synced[index].reminderIdentifier = reminderID
-        }
-        return synced
-    }
 }

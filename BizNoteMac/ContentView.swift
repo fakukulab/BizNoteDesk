@@ -114,6 +114,9 @@ struct ContentView: View {
             ExportSheetView()
         }
         .onOpenURL(perform: openLink)
+        .task {
+            await CalendarReminderSyncService.shared.mergeDuplicateRemindersOnce(in: context)
+        }
         // Links from Calendar and Reminders open in this window instead of a new one.
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
     }
